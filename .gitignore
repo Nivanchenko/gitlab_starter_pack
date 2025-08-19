@@ -2,3 +2,6 @@ gitlab_server/certs/*
 !gitlab_server/certs/.gitkeep
 gitlab_server/gitlab/*
 !gitlab_server/gitlab/.gitkeep
+onec_docker/distr/*
+!onec_docker/distr/README.md
+*.env

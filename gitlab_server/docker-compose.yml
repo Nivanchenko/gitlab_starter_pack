@@ -1,7 +1,7 @@
 
 services:
   registry:
-    image: registry
+    image: registry:2
     restart: always
     expose:
         - "5000"
@@ -13,7 +13,7 @@ services:
     environment:
         - REGISTRY_LOG_LEVEL=info
         - REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY=/registry
-        - REGISTRY_AUTH_TOKEN_REALM=https://localhost:8080/jwt/auth
+        - REGISTRY_AUTH_TOKEN_REALM=http://localhost:8080/jwt/auth
         - REGISTRY_AUTH_TOKEN_SERVICE=container_registry
         - REGISTRY_AUTH_TOKEN_ISSUER=gitlab-issuer
         - REGISTRY_STORAGE_DELETE_ENABLED=true
@@ -26,7 +26,7 @@ services:
         - OTEL_TRACES_EXPORTER=none
         - OTEL_METRICS_EXPORTER=none
         - OTEL_LOGS_EXPORTER=none
-        - REGISTRY_AUTH="none"  # НЕ ДЛЯ ПРОДА
+        # - REGISTRY_AUTH="none"  # НЕ ДЛЯ ПРОДА
   redis:
     restart: always
     image: redis:7
