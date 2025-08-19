@@ -1,5 +1,32 @@
 
 services:
+  registry:
+    image: registry
+    restart: always
+    expose:
+        - "5000"
+    ports:
+        - "5000:5000"
+    volumes:
+        - ./gitlab/shared/registry:/registry
+        - ./certs:/certs
+    environment:
+        - REGISTRY_LOG_LEVEL=info
+        - REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY=/registry
+        - REGISTRY_AUTH_TOKEN_REALM=https://localhost:8080/jwt/auth
+        - REGISTRY_AUTH_TOKEN_SERVICE=container_registry
+        - REGISTRY_AUTH_TOKEN_ISSUER=gitlab-issuer
+        - REGISTRY_STORAGE_DELETE_ENABLED=true
+        - REGISTRY_HTTP_SECRET=your-super-secret-random-string-minimum-16-chars
+        - REGISTRY_AUTH_TOKEN_ROOTCERTBUNDLE=/certs/registry.crt
+        - REGISTRY_HTTP_TLS_CERTIFICATE=
+        - REGISTRY_HTTP_TLS_KEY=
+        - REGISTRY_TRACING_ENABLED=false
+        - OTEL_SDK_DISABLED=true
+        - OTEL_TRACES_EXPORTER=none
+        - OTEL_METRICS_EXPORTER=none
+        - OTEL_LOGS_EXPORTER=none
+        - REGISTRY_AUTH="none"  # НЕ ДЛЯ ПРОДА
   redis:
     restart: always
     image: redis:7
@@ -30,6 +57,8 @@ services:
       - "10022:22"
     volumes:
       - gitlab-data:/home/git/data:Z
+      - ./gitlab:/home/git/data
+      - ./certs:/certs
     healthcheck:
       test: ["CMD", "/usr/local/sbin/healthcheck"]
       interval: 5m
@@ -38,6 +67,14 @@ services:
       start_period: 5m
     environment:
       - DEBUG=false
+
+      - GITLAB_REGISTRY_ENABLED=true
+      - GITLAB_REGISTRY_HOST=localhost
+      - GITLAB_REGISTRY_PORT=5000
+      - GITLAB_REGISTRY_API_URL=http://registry:5000
+      - GITLAB_REGISTRY_KEY_PATH=/certs/registry.key
+      - GITLAB_REGISTRY_ISSUER_CERTIFICATE_PATH=/certs/registry.crt
+      - GITLAB_REGISTRY_ISSUER=gitlab-issuer
 
       - DB_ADAPTER=postgresql
       - DB_HOST=postgresql
@@ -49,8 +86,8 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
 
-      - TZ=Asia/Kolkata
-      - GITLAB_TIMEZONE=Kolkata
+      - TZ=Europe/Moscow
+      - GITLAB_TIMEZONE=Moscow
 
       - GITLAB_HTTPS=false
       - SSL_SELF_SIGNED=false
