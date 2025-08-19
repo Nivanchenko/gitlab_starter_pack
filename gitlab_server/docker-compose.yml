@@ -1,5 +1,20 @@
 
 services:
+
+  gitlab-runner:
+    network_mode: "host"
+    image: gitlab/gitlab-runner:alpine
+    restart: always
+    depends_on:
+      gitlab:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - gitlab-runner-config:/etc/gitlab-runner
+      - ./config.toml:/etc/gitlab-runner/config.toml
+      - ./certs:/certs
+    environment:
+      - CI_SERVER_URL=http://localhost:8080
   registry:
     image: registry:2
     restart: always
@@ -201,3 +216,4 @@ volumes:
   redis-data:
   postgresql-data:
   gitlab-data:
+  gitlab-runner-config:

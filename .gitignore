@@ -5,3 +5,4 @@ gitlab_server/gitlab/*
 onec_docker/distr/*
 !onec_docker/distr/README.md
 *.env
+gitlab_server/config.toml
