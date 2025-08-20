@@ -1,0 +1,121 @@
+
+stages:
+  - convert
+  - build
+  - test
+  - deploy
+
+convert_src:
+  stage: convert
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(master|main)$/'
+      changes:
+        - src/**/*
+  image: 
+    name: localhost:5000/root/hello/onec_edt:8.3.25.1560_2024.2.5_16
+  tags: 
+    - rnr
+  cache:
+    - 
+      key: "${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHA}"
+      paths:
+        - ./build
+      policy: pull-push
+
+  script:
+    - 1cedtcli -data ./build/edt_data -v -vmargs -Xmx8g -command export --project ./src/cf/DemoEDT --configuration-files ./build/cf
+    - 1cedtcli -data ./build/edt_data -v -vmargs -Xmx8g -command export --project ./src/cfe/YAXUNIT --configuration-files ./build/cf/YAXUNIT
+
+build_ib:
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(master|main)$/'
+      changes:
+        - src/**/*
+  image: 
+    name: localhost:5000/root/hello/onec_edt:8.3.25.1560_2024.2.5_16
+  tags: 
+    - rnr
+  cache:
+    - 
+      key: "${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHA}"
+      paths:
+        - ./build
+      policy: pull-push
+
+  script:
+    - vrunner init-dev --ibcmd --src=./build/cf --ibconnection /Fbuild/ib
+    - vrunner compileext --ibcmd --updatedb --ibconnection /Fbuild/ib ./build/cf/YAXUNIT YAXUNIT
+    - ibcmd extension --database-path=$(pwd)/build/ib update --name=YAXUNIT --safe-mode=no --unsafe-action-protection=no
+    - |
+      Xvfb :99 -screen 0 1024x768x24 &
+      vrunner run --ibsrv --ibconnection "/Fbuild/ib" --command "ЗапуститьОбновлениеИнформационнойБазы;ЗавершитьРаботуСистемы;" --execute "$OSCRIPTPATH/lib/vanessa-runner/epf/ЗакрытьПредприятие.epf"
+      
+
+test_yaxunit:
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(master|main)$/'
+      changes:
+        - src/**/*
+  image: 
+    name: localhost:5000/root/hello/onec_edt:8.3.25.1560_2024.2.5_16
+  tags: 
+    - rnr
+  cache:
+    - 
+      key: "${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHA}"
+      paths:
+        - ./build
+      policy: pull-push
+
+  artifacts:
+    when: always
+    paths:
+      - build/junit/yaxunit.xml
+    reports:
+      junit: build/junit/yaxunit.xml
+
+  script:
+    - |
+      Xvfb :99 -screen 0 1024x768x24 &
+
+      vrunner run --ibsrv --ibconnection "/Fbuild/ib" --command "RunUnitTests=yaxunit_settings.json"
+
+      if [ ! -f "build/YAXUNIT_result.txt" ]; then
+          echo "File build/YAXUNIT_result.txt not found!"
+          exit 1
+      fi
+
+      RESULT=$(cat build/YAXUNIT_result.txt | sed 's/^\xEF\xBB\xBF//' | tr -d '[:space:]')
+      if [ "$RESULT" != "0" ]; then
+          echo "Test failed with result: '$RESULT'"
+          exit 1
+      fi
+      echo "Tests passed successfully"
+
+create_cf_artifacts:
+  stage: deploy
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+      when: on_success
+  image: 
+    name: localhost:5000/root/hello/onec_edt:8.3.25.1560_2024.2.5_16
+  tags: 
+    - rnr
+  cache:
+    - 
+      key: "${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHA}"
+      paths:
+        - ./build
+      policy: pull-push
+
+  script:
+      - vrunner unload --ibcmd --ibconnection "/Fbuild/ib" ./build/1cv8.cf
+      - echo "FINISH"
+
+  artifacts:
+    when: on_success
+    expire_in: 1 day
+    paths:
+      - build/1cv8.cf

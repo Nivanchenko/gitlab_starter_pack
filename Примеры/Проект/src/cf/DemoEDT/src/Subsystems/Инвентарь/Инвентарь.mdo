@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mdclass:Subsystem xmlns:mdclass="http://g5.1c.ru/v8/dt/metadata/mdclass" uuid="2e0fb70b-9341-4079-97a9-704ac63ebf00">
+  <name>Инвентарь</name>
+  <synonym>
+    <key>ru</key>
+    <value>Инвентарь</value>
+  </synonym>
+  <includeHelpInContents>true</includeHelpInContents>
+  <includeInCommandInterface>true</includeInCommandInterface>
+  <content>Catalog.Товары</content>
+  <content>AccumulationRegister.ОстаткиТоваров</content>
+  <content>Document.Приход</content>
+  <content>Document.Расход</content>
+</mdclass:Subsystem>

@@ -1,0 +1,30 @@
+{
+  "reportPath": "build/junit/yaxunit.xml",
+  "closeAfterTests": true,
+  "filter": {
+    "extensions": [
+      "YAXUNIT"
+    ]
+  },
+  "settings": {
+    "ВТранзакции": false
+  },
+  "reportFormat": "jUnit",
+  "showReport": false,
+  "logging": {
+    "file": "",
+    "console": true,
+    "enable": null,
+    "level": "debug"
+  },
+  "exitCode": "build/YAXUNIT_result.txt",
+  "projectPath": ".",
+  "ДымовыеТесты": false,
+  "rpc": {
+    "port": 0,
+    "enable": false,
+    "key": "",
+    "transport": "ws"
+  },
+  "ПодключатьВнешниеКомпоненты": true
+}
